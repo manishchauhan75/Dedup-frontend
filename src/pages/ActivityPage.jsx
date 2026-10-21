@@ -10,6 +10,9 @@ import { formatDate } from '../utils/formatters';
 const MODULE_LABEL = { dita: 'DITA', images: 'Image' };
 const ARCHIVE_DIR = { dita: 'archive_topics', images: 'archive_images' };
 
+// The API returns one item per user action - a promotion's reference
+// updates and archives are folded into its "promote" item. The remaining
+// actions only appear on historical rows the server couldn't fold.
 const ACTION_LABEL = {
   promote: 'Promoted',
   dismiss: 'Dismissed',
@@ -21,12 +24,61 @@ const ACTION_LABEL = {
   purge_archive: 'Purged', // historical rows - the purge API has been removed
 };
 
-const SummaryPill = ({ label, value, color }) => (
-  <div className="bg-slate-800 rounded-lg border border-slate-700 px-4 py-3 text-center">
-    <p className={`text-2xl font-bold ${color}`}>{value}</p>
-    <p className="text-gray-400 text-xs mt-1">{label}</p>
-  </div>
-);
+// details.SOA.global_path, details.updated_References and details.errors -
+// global_path is null for anything but a successful promote.
+const ActivityDetails = ({ details, expanded, onToggle }) => {
+  const globalPath = details?.SOA?.global_path;
+  const referenceCount = details?.SOA?.number_of_reference_paths_updated ?? 0;
+  const references = details?.updated_References ?? [];
+  const errors = details?.errors ?? [];
+
+  if (!globalPath && references.length === 0 && errors.length === 0) {
+    return <span className="text-gray-500">—</span>;
+  }
+
+  return (
+    <div className="space-y-1">
+      {globalPath && (
+        <p>
+          <span className="text-gray-400">Global: </span>
+          <span className="text-gray-200">{globalPath}</span>
+        </p>
+      )}
+      {globalPath && (
+        <p className="text-gray-400">
+          {referenceCount} reference{referenceCount === 1 ? '' : 's'} updated
+          {references.length > 0 && (
+            <button onClick={onToggle} className="ml-2 text-blue-400 hover:text-blue-300">
+              {expanded ? 'Hide' : 'Show'}
+            </button>
+          )}
+        </p>
+      )}
+      {expanded && references.length > 0 && (
+        <ul className="list-disc list-inside text-gray-300">
+          {references.map((ref, i) => (
+            // reference_path is null for updates recorded before the
+            // referencing file was captured. canonical_path normally equals
+            // the global path, so it's only shown when it differs.
+            <li key={i}>
+              {ref.reference_path || 'Unknown file (recorded before it was tracked)'}
+              {ref.canonical_path && ref.canonical_path !== globalPath && (
+                <span className="text-gray-500"> → {ref.canonical_path}</span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {errors.length > 0 && (
+        <ul className="text-red-400">
+          {errors.map((error, i) => (
+            <li key={i}>{error}</li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+};
 
 const ActivityPage = () => {
   const { snapshotId, module } = useParams();
@@ -34,6 +86,15 @@ const ActivityPage = () => {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [downloading, setDownloading] = useState(false);
+  const [expanded, setExpanded] = useState(() => new Set());
+
+  const toggleExpanded = (index) =>
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      if (next.has(index)) next.delete(index);
+      else next.add(index);
+      return next;
+    });
 
   const fetchActivity = async () => {
     try {
@@ -48,6 +109,7 @@ const ActivityPage = () => {
 
   useEffect(() => {
     setLoading(true);
+    setExpanded(new Set());
     fetchActivity();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [snapshotId, module]);
@@ -103,16 +165,6 @@ const ActivityPage = () => {
           </div>
         </div>
 
-        <div className="grid grid-cols-3 md:grid-cols-7 gap-3">
-          <SummaryPill label="Total Groups" value={data.summary.total_groups} color="text-white" />
-          <SummaryPill label="Pending" value={data.summary.pending} color="text-yellow-400" />
-          <SummaryPill label="Reviewed" value={data.summary.reviewed} color="text-blue-400" />
-          <SummaryPill label="Promoted" value={data.summary.promoted} color="text-green-400" />
-          <SummaryPill label="Dismissed" value={data.summary.dismissed} color="text-red-400" />
-          <SummaryPill label="Archived" value={data.summary.archived} color="text-slate-400" />
-          <SummaryPill label="Remaining" value={data.summary.remaining} color="text-pink-400" />
-        </div>
-
         <div className="bg-slate-800 rounded-xl border border-slate-700 overflow-hidden">
           <div className="overflow-x-auto max-h-[32rem]">
             <table className="w-full">
@@ -120,9 +172,10 @@ const ActivityPage = () => {
                 <tr>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase">Action</th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase">Group</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase">Source</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase">Destination</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase">Type</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase">User</th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase">Status</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase">Details</th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase">Message / Reason</th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase">When</th>
                 </tr>
@@ -130,22 +183,33 @@ const ActivityPage = () => {
               <tbody className="divide-y divide-slate-700">
                 {data.activity.length === 0 && (
                   <tr>
-                    <td colSpan={7} className="px-6 py-8 text-center text-gray-400">
+                    <td colSpan={8} className="px-6 py-8 text-center text-gray-400">
                       No activity recorded yet for this module.
                     </td>
                   </tr>
                 )}
-                {data.activity.map((entry) => (
-                  <tr key={entry.activity_id} className="hover:bg-slate-700/50">
+                {/* Items have no id of their own; the list is fixed until the
+                    next fetch, so the index is a stable key. */}
+                {data.activity.map((entry, index) => (
+                  <tr key={index} className="hover:bg-slate-700/50 align-top">
                     <td className="px-6 py-3 text-sm text-white font-medium">{ACTION_LABEL[entry.action] || entry.action}</td>
                     <td className="px-6 py-3 text-sm text-gray-300">{entry.group_id ?? 'N/A'}</td>
-                    <td className="px-6 py-3 text-sm text-gray-300 break-all max-w-xs">{entry.source_path || '—'}</td>
-                    <td className="px-6 py-3 text-sm text-gray-300 break-all max-w-xs">{entry.destination_path || '—'}</td>
-                    <td className="px-6 py-3 text-sm">
+                    <td className="px-6 py-3 text-sm text-gray-300">
+                      {MODULE_LABEL[entry.entity_type] || entry.entity_type || MODULE_LABEL[module]}
+                    </td>
+                    <td className="px-6 py-3 text-sm text-gray-300">{entry.user_id ?? '—'}</td>
+                    <td className="px-6 py-3 text-sm whitespace-nowrap">
                       <StatusBadge status={entry.status} />
                     </td>
+                    <td className="px-6 py-3 text-sm break-all max-w-sm">
+                      <ActivityDetails
+                        details={entry.details}
+                        expanded={expanded.has(index)}
+                        onToggle={() => toggleExpanded(index)}
+                      />
+                    </td>
                     <td className="px-6 py-3 text-sm text-gray-300 break-all max-w-xs">{entry.message || '—'}</td>
-                    <td className="px-6 py-3 text-sm text-gray-400 whitespace-nowrap">{formatDate(entry.created_at)}</td>
+                    <td className="px-6 py-3 text-sm text-gray-400 whitespace-nowrap">{formatDate(entry.date)}</td>
                   </tr>
                 ))}
               </tbody>

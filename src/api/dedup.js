@@ -2,6 +2,11 @@ import axios from './axios';
 
 const base = '/api/v1/dedup';
 
+// Sent as user_id on every promote/promote-all/dismiss/review call; the
+// server stores it on each activity-log row the action writes. Hardcoded
+// until the app has a logged-in user to take it from.
+const USER_ID = 12345;
+
 // Detection is the only call that runs the dedup engines. Everything below
 // reads/writes DB state the detection call already persisted.
 export const runDetection = (payload) => axios.post(`${base}/`, payload).then((r) => r.data);
@@ -61,27 +66,34 @@ export const buildImageFileUrl = (snapshotId, objectId, { thumbnail, max } = {})
 // not (all) archived). Each promote result carries global_path and
 // archived_paths, both relative to the workspace.
 export const promoteGroups = (snapshotId, module, groupIds) =>
-  axios.post(`${base}/${snapshotId}/${module}/promote`, { group_ids: groupIds }).then((r) => r.data);
+  axios
+    .post(`${base}/${snapshotId}/${module}/promote`, { group_ids: groupIds, user_id: USER_ID })
+    .then((r) => r.data);
 
 // Bulk: promotes every 100%-matched group for this snapshot+module in one
-// call (no group_ids — the server finds them). Returns a summary
+// call (no group_ids — the server finds them; the body carries only
+// user_id). Returns a summary
 // (total/promoted/failed/skipped counts) plus the same per-group results
 // array as promoteGroups, each group still applied independently.
 export const promoteAllGroups = (snapshotId, module) =>
-  axios.post(`${base}/${snapshotId}/${module}/promote-all`).then((r) => r.data);
+  axios.post(`${base}/${snapshotId}/${module}/promote-all`, { user_id: USER_ID }).then((r) => r.data);
 
 // "Dismiss with Reason" — requires a reason, persisted as
 // DuplicateGroup.dismiss_reason and on the activity log entry. Terminal
 // status is "dismissed" (renamed from "rejected"); URL renamed from
 // /reject to /dismiss to match.
 export const dismissGroups = (snapshotId, module, groupIds, reason) =>
-  axios.post(`${base}/${snapshotId}/${module}/dismiss`, { group_ids: groupIds, reason }).then((r) => r.data);
+  axios
+    .post(`${base}/${snapshotId}/${module}/dismiss`, { group_ids: groupIds, reason, user_id: USER_ID })
+    .then((r) => r.data);
 
 // "Mark as Reviewed" — a non-terminal acknowledgment checkpoint. Never
 // touches a file; a reviewed group remains fully eligible for promote/
 // dismiss afterward, same as a pending one.
 export const markReviewed = (snapshotId, module, groupIds) =>
-  axios.post(`${base}/${snapshotId}/${module}/review`, { group_ids: groupIds }).then((r) => r.data);
+  axios
+    .post(`${base}/${snapshotId}/${module}/review`, { group_ids: groupIds, user_id: USER_ID })
+    .then((r) => r.data);
 
 export const getActivity = (snapshotId, module) =>
   axios.get(`${base}/${snapshotId}/${module}/activity`).then((r) => r.data);

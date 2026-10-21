@@ -8,8 +8,10 @@ const STATUS_CONFIG = {
   promoted: { bg: 'bg-green-500', text: 'Promoted' },
   dismissed: { bg: 'bg-red-500', text: 'Dismissed' },
   archived: { bg: 'bg-slate-600', text: 'Archived' },
-  // Activity status
+  // Activity status - partial_success = promoted, but a reference rewrite
+  // or the archive step failed (see the item's details.errors).
   success: { bg: 'bg-green-500', text: 'Success' },
+  partial_success: { bg: 'bg-amber-500', text: 'Partial' },
   failed: { bg: 'bg-red-500', text: 'Failed' },
 };
 
