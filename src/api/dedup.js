@@ -8,8 +8,11 @@ const base = '/api/v1/dedup';
 const USER_ID = 12345;
 
 // Detection is the only call that runs the dedup engines. Everything below
-// reads/writes DB state the detection call already persisted.
-export const runDetection = (payload) => axios.post(`${base}/`, payload).then((r) => r.data);
+// reads/writes DB state the detection call already persisted. Detection
+// thresholds are set by the backend (IMAGE_PHASH_THRESHOLD /
+// DITA_SIMILARITY_THRESHOLD in its .env), and it rejects them in the body.
+export const runDetection = (payload) =>
+  axios.post(`${base}/`, payload).then((r) => r.data);
 
 export const listSnapshots = () => axios.get(`${base}/snapshots`).then((r) => r.data);
 

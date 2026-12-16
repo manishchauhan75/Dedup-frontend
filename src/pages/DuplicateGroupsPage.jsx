@@ -135,7 +135,7 @@ const DuplicateGroupsPage = () => {
 
   return (
     <div className="min-h-screen bg-slate-900">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
         <button
           onClick={() => navigate(`/snapshots/${snapshotId}`)}
           className="flex items-center space-x-2 text-gray-400 hover:text-white transition-colors"
