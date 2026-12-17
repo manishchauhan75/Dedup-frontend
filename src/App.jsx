@@ -12,7 +12,7 @@ import './styles/index.css';
 function App() {
   return (
     <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-      <div className="min-h-screen bg-slate-900">
+      <div className="min-h-screen bg-canvas">
         <Navbar />
         <Routes>
           <Route path="/" element={<Home />} />
@@ -27,9 +27,9 @@ function App() {
           toastOptions={{
             duration: 3000,
             style: {
-              background: '#1e293b',
-              color: '#fff',
-              border: '1px solid #334155',
+              background: '#ffffff',
+              color: '#111827',
+              border: '1px solid #e5e7eb',
             },
             success: {
               iconTheme: {

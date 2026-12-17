@@ -134,20 +134,20 @@ const DuplicateGroupsPage = () => {
   const reviewableGroupIds = groups.filter((g) => g.available_actions?.includes('review')).map((g) => g.group_id);
 
   return (
-    <div className="min-h-screen bg-slate-900">
+    <div className="min-h-screen bg-canvas">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
         <button
           onClick={() => navigate(`/snapshots/${snapshotId}`)}
-          className="flex items-center space-x-2 text-gray-400 hover:text-white transition-colors"
+          className="flex items-center space-x-2 text-gray-500 hover:text-brand transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back to Overview</span>
         </button>
 
-        <div className="flex justify-between items-start flex-wrap gap-4">
+        <div className="page-banner flex justify-between items-start flex-wrap gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-white">{MODULE_LABEL[module]} Duplicate Groups</h1>
-            <p className="text-gray-400 mt-1">Snapshot: {snapshotId}</p>
+            <h1 className="text-2xl font-bold text-gray-900">{MODULE_LABEL[module]} Duplicate Groups</h1>
+            <p className="text-gray-600 mt-1">Snapshot: {snapshotId}</p>
           </div>
           <div className="flex items-center space-x-3 flex-wrap gap-y-2">
             {reviewableGroupIds.length > 0 && (
@@ -155,7 +155,7 @@ const DuplicateGroupsPage = () => {
                 disabled={busy}
                 onClick={() => runMarkReviewed(reviewableGroupIds)}
                 title="Marks every still-pending group as reviewed — an acknowledgment only, never promotes or dismisses anything"
-                className="flex items-center space-x-1 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white px-3 py-1.5 rounded-lg text-sm transition-colors"
+                className="flex items-center space-x-1 bg-blue-50 border border-blue-200 hover:bg-blue-100 disabled:opacity-50 text-blue-700 px-3 py-1.5 rounded-lg text-sm transition-colors"
               >
                 <Eye className="w-4 h-4" />
                 <span>Mark All Reviewed ({reviewableGroupIds.length})</span>
@@ -167,17 +167,17 @@ const DuplicateGroupsPage = () => {
                   disabled={busy}
                   onClick={runPromoteAll}
                   title="Promotes every 100%-matched pending/reviewed group for this snapshot+module in one call"
-                  className="flex items-center space-x-1 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white px-3 py-1.5 rounded-lg text-sm transition-colors"
+                  className="flex items-center space-x-1 bg-emerald-50 border border-emerald-300 hover:bg-emerald-100 disabled:opacity-50 text-emerald-800 px-3 py-1.5 rounded-lg text-sm transition-colors"
                 >
                   <CheckCheck className="w-4 h-4" />
                   <span>Promote All ({selectableGroups.length})</span>
                 </button>
-                <div className="flex items-center space-x-3 bg-slate-800 border border-slate-700 rounded-lg px-4 py-2">
-                  <span className="text-sm text-gray-400">{selected.size} selected</span>
+                <div className="flex items-center space-x-3 bg-white border border-gray-200 rounded-lg px-4 py-2">
+                  <span className="text-sm text-gray-500">{selected.size} selected</span>
                   <button
                     disabled={busy || selected.size === 0}
                     onClick={() => runPromote([...selected])}
-                    className="flex items-center space-x-1 bg-green-500 hover:bg-green-600 disabled:opacity-50 text-white px-3 py-1.5 rounded-lg text-sm transition-colors"
+                    className="flex items-center space-x-1 bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white px-3 py-1.5 rounded-lg text-sm transition-colors"
                   >
                     <CheckCircle className="w-4 h-4" />
                     <span>Promote</span>
@@ -185,7 +185,7 @@ const DuplicateGroupsPage = () => {
                   <button
                     disabled={busy || selected.size === 0}
                     onClick={() => setDismissTarget([...selected])}
-                    className="flex items-center space-x-1 bg-red-500 hover:bg-red-600 disabled:opacity-50 text-white px-3 py-1.5 rounded-lg text-sm transition-colors"
+                    className="flex items-center space-x-1 bg-red-100 border border-red-200 hover:bg-red-200 disabled:opacity-50 text-red-700 px-3 py-1.5 rounded-lg text-sm transition-colors"
                   >
                     <XCircle className="w-4 h-4" />
                     <span>Dismiss</span>
@@ -197,33 +197,35 @@ const DuplicateGroupsPage = () => {
         </div>
 
         {groups.length === 0 ? (
-          <div className="bg-slate-800 rounded-xl p-12 border border-slate-700 text-center">
-            <p className="text-gray-400">No duplicate groups found for this module.</p>
+          <div className="bg-white rounded-xl p-12 border border-gray-200 text-center">
+            <p className="text-gray-500">No duplicate groups found for this module.</p>
           </div>
         ) : (
           <div className="space-y-4">
             {groups.map((group) => {
               const actions = group.available_actions || [];
               return (
-              <div key={group.group_id} className="bg-slate-800 rounded-xl border border-slate-700 overflow-hidden">
-                <div className="px-6 py-3 border-b border-slate-700 bg-slate-900/50 flex items-center justify-between flex-wrap gap-3">
+              <div key={group.group_id} className={`bg-white rounded-xl border border-gray-200 border-l-4 overflow-hidden ${
+                  group.match_type === 'exact' ? 'border-l-purple-500' : 'border-l-amber-400'
+                }`}>
+                <div className="px-6 py-3 border-b border-gray-200 bg-canvas flex items-center justify-between flex-wrap gap-3">
                   <div className="flex items-center space-x-3">
                     {group.can_decide && (
                       <input
                         type="checkbox"
                         checked={selected.has(group.group_id)}
                         onChange={() => toggleSelect(group.group_id)}
-                        className="w-4 h-4 text-blue-500 bg-slate-800 border-slate-700 rounded focus:ring-blue-500"
+                        className="w-4 h-4 accent-brand rounded focus:ring-brand"
                       />
                     )}
-                    <h3 className="text-lg font-semibold text-white">Group #{group.group_id}</h3>
+                    <h3 className="text-lg font-semibold text-gray-900">Group #{group.group_id}</h3>
                     <MatchBadge matchPercentage={group.match_percentage} matchType={group.match_type} />
                     <StatusBadge status={group.status} />
                   </div>
                   <div className="flex items-center space-x-3">
                     <Link
                       to={`/snapshots/${snapshotId}/${module}/compare/${group.group_id}`}
-                      className="flex items-center space-x-1 text-blue-500 hover:text-blue-400 text-sm font-medium"
+                      className="flex items-center space-x-1 text-brand hover:text-brand-hover text-sm font-medium"
                     >
                       <Search className="w-4 h-4" />
                       <span>Compare</span>
@@ -232,7 +234,7 @@ const DuplicateGroupsPage = () => {
                       <button
                         disabled={busy}
                         onClick={() => runPromote([group.group_id])}
-                        className="bg-green-500 hover:bg-green-600 disabled:opacity-50 text-white px-3 py-1.5 rounded-lg text-sm transition-colors"
+                        className="bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white px-3 py-1.5 rounded-lg text-sm transition-colors"
                       >
                         Promote
                       </button>
@@ -241,7 +243,7 @@ const DuplicateGroupsPage = () => {
                       <button
                         disabled={busy}
                         onClick={() => setDismissTarget([group.group_id])}
-                        className="bg-red-500 hover:bg-red-600 disabled:opacity-50 text-white px-3 py-1.5 rounded-lg text-sm transition-colors"
+                        className="bg-red-100 border border-red-200 hover:bg-red-200 disabled:opacity-50 text-red-700 px-3 py-1.5 rounded-lg text-sm transition-colors"
                       >
                         Dismiss
                       </button>
@@ -250,14 +252,14 @@ const DuplicateGroupsPage = () => {
                       <button
                         disabled={busy}
                         onClick={() => runMarkReviewed([group.group_id])}
-                        className="flex items-center space-x-1 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white px-3 py-1.5 rounded-lg text-sm transition-colors"
+                        className="flex items-center space-x-1 bg-blue-50 border border-blue-200 hover:bg-blue-100 disabled:opacity-50 text-blue-700 px-3 py-1.5 rounded-lg text-sm transition-colors"
                       >
                         <Eye className="w-4 h-4" />
                         <span>Mark Reviewed</span>
                       </button>
                     )}
                     {actions.length === 0 && group.status === 'reviewed' && (
-                      <span className="text-xs text-blue-400 bg-blue-500/10 px-3 py-1.5 rounded-lg">
+                      <span className="text-xs text-brand bg-brand-soft px-3 py-1.5 rounded-lg">
                         Reviewed — below match threshold, no further action
                       </span>
                     )}
@@ -265,42 +267,42 @@ const DuplicateGroupsPage = () => {
                 </div>
 
                 {actions.includes('review') && !actions.includes('promote') && (
-                  <div className="px-6 py-2 bg-orange-500/10 border-b border-slate-700">
-                    <span className="text-xs text-orange-400">Review only — below 100% match</span>
+                  <div className="px-6 py-2 bg-orange-500/10 border-b border-gray-200">
+                    <span className="text-xs text-orange-700">Review only — below 100% match</span>
                   </div>
                 )}
 
                 {group.status === 'dismissed' && group.dismiss_reason && (
-                  <div className="px-6 py-2 border-b border-slate-700 bg-red-500/5">
-                    <p className="text-gray-400 text-xs uppercase tracking-wider mb-0.5">Dismissal Reason</p>
-                    <p className="text-sm text-gray-300">{group.dismiss_reason}</p>
+                  <div className="px-6 py-2 border-b border-gray-200 bg-red-500/5">
+                    <p className="text-gray-500 text-xs uppercase tracking-wider mb-0.5">Dismissal Reason</p>
+                    <p className="text-sm text-gray-700">{group.dismiss_reason}</p>
                   </div>
                 )}
 
-                <div className="px-6 py-3 border-b border-slate-700">
-                  <p className="text-gray-400 text-xs uppercase tracking-wider mb-1">Reference</p>
+                <div className="px-6 py-3 border-b border-gray-200 bg-brand-soft">
+                  <p className="text-brand text-xs font-bold uppercase tracking-wider mb-1">Canonical</p>
                   <div className="flex items-center gap-2 flex-wrap">
-                    <p className="text-white break-all font-medium">{group.reference_member?.path || 'N/A'}</p>
+                    <p className="text-gray-900 break-all font-medium">{group.reference_member?.path || 'N/A'}</p>
                     {module === 'dita' && <TopicTypeBadge topicType={group.reference_member?.topic_type} />}
                   </div>
                 </div>
 
                 <div className="overflow-x-auto">
                   <table className="w-full">
-                    <thead className="bg-slate-900">
+                    <thead className="bg-canvas">
                       <tr>
-                        <th className="px-6 py-2 text-left text-xs font-medium text-gray-400 uppercase">Duplicate</th>
+                        <th className="px-6 py-2 text-left text-xs font-medium text-gray-500 uppercase">Duplicate</th>
                         {module === 'dita' && (
-                          <th className="px-6 py-2 text-left text-xs font-medium text-gray-400 uppercase">Topic Type</th>
+                          <th className="px-6 py-2 text-left text-xs font-medium text-gray-500 uppercase">Topic Type</th>
                         )}
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-700">
+                    <tbody className="divide-y divide-gray-200">
                       {group.members
                         .filter((m) => !m.is_reference)
                         .map((m) => (
-                          <tr key={m.id} className="hover:bg-slate-700/50">
-                            <td className="px-6 py-2 text-sm text-gray-300 break-all">{m.path || m.id}</td>
+                          <tr key={m.id} className="hover:bg-brand-soft/40">
+                            <td className="px-6 py-2 text-sm text-gray-700 break-all">{m.path || m.id}</td>
                             {module === 'dita' && (
                               <td className="px-6 py-2 text-sm">
                                 <TopicTypeBadge topicType={m.topic_type} />

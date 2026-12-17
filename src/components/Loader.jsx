@@ -9,8 +9,8 @@ const Loader = ({ size = 'md', text = 'Loading...' }) => {
 
   return (
     <div className="flex flex-col items-center justify-center py-12">
-      <Loader2 className={`${sizeClasses[size]} animate-spin text-blue-500`} />
-      {text && <p className="mt-4 text-gray-400">{text}</p>}
+      <Loader2 className={`${sizeClasses[size]} animate-spin text-brand`} />
+      {text && <p className="mt-4 text-gray-500">{text}</p>}
     </div>
   );
 };

@@ -1,91 +1,97 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import { getDitaElementDiff } from '../api/dedup';
 import DitaContentViewer from './DitaContentViewer';
+import { toSideBySideRows } from '../utils/sideBySideDiff';
 
-const diffLineClass = (line) => {
-  if (line.startsWith('+++') || line.startsWith('---')) return 'text-gray-400';
-  if (line.startsWith('+')) return 'text-green-400 bg-green-500/10';
-  if (line.startsWith('-')) return 'text-red-400 bg-red-500/10';
-  if (line.startsWith('@@')) return 'text-cyan-400';
-  return 'text-gray-300';
+const SIDE_TONE = {
+  left: { line: 'bg-red-50 text-red-800', mark: 'bg-red-200 rounded-sm', sign: '-' },
+  right: { line: 'bg-green-50 text-green-800', mark: 'bg-green-200 rounded-sm', sign: '+' },
 };
 
-const WordDiff = ({ segments }) => (
-  <p className="text-sm font-mono leading-relaxed break-words">
-    {segments.map((seg, i) => {
-      const spacer = i > 0 ? ' ' : '';
-      if (seg.type === 'added') {
-        return (
-          <span key={i}>
-            {spacer}
-            <span className="text-green-400 bg-green-500/10 rounded px-0.5">{seg.text}</span>
-          </span>
-        );
-      }
-      if (seg.type === 'removed') {
-        return (
-          <span key={i}>
-            {spacer}
-            <span className="text-red-400 bg-red-500/10 rounded px-0.5 line-through">{seg.text}</span>
-          </span>
-        );
-      }
-      return (
-        <span key={i} className="text-gray-300">
-          {spacer}
-          {seg.text}
-        </span>
-      );
-    })}
-  </p>
-);
-
-const CHANGE_STYLES = {
-  added: 'text-green-400 bg-green-500/5 border-green-500/30',
-  removed: 'text-red-400 bg-red-500/5 border-red-500/30',
-  modified: 'text-yellow-400 bg-yellow-500/5 border-yellow-500/30',
-};
-
-const ChangeItem = ({ change }) => {
-  if (change.type === 'unchanged') return null;
+// One side of a row: line number cell + text cell.
+const SideCells = ({ side, cell }) => {
+  const tone = SIDE_TONE[side];
+  const edge = side === 'right' ? 'border-l border-gray-200' : '';
+  if (!cell) return <td colSpan={2} className={`bg-gray-100 ${edge}`} />;
+  const color = cell.changed ? tone.line : 'text-gray-700';
   return (
-    <div className={`rounded-lg border p-3 ${CHANGE_STYLES[change.type] || 'border-slate-700'}`}>
-      <div className="flex items-center space-x-2 mb-1.5">
-        <span className="text-xs uppercase tracking-wider font-semibold">{change.type}</span>
-        <span className="text-xs text-gray-500 font-mono">&lt;{change.element}&gt;</span>
-      </div>
-      {change.type === 'modified' && change.word_diff ? (
-        <WordDiff segments={change.word_diff} />
-      ) : (
-        <p className="text-sm font-mono text-gray-300 break-words">
-          {change.type === 'removed' ? change.old_text : change.new_text}
-        </p>
-      )}
+    <>
+      <td className={`select-none text-right align-top px-2 text-gray-500 ${edge} ${cell.changed ? tone.line : ''}`}>
+        {cell.no}
+        {cell.changed ? ` ${tone.sign}` : '  '}
+      </td>
+      <td className={`align-top pr-3 whitespace-pre-wrap [overflow-wrap:anywhere] ${color}`}>
+        {cell.segments ? (
+          <>
+            {cell.segments[0]}
+            {cell.segments[1] && <span className={tone.mark}>{cell.segments[1]}</span>}
+            {cell.segments[2]}
+          </>
+        ) : (
+          cell.text || ' '
+        )}
+      </td>
+    </>
+  );
+};
+
+// Both files in full: canonical on the left, duplicate on the right. Long lines wrap, so both
+// sides of a row always stay level.
+const SideBySideDiff = ({ unifiedDiff, canonicalPath, duplicatePath }) => {
+  const rows = useMemo(() => toSideBySideRows(unifiedDiff), [unifiedDiff]);
+  if (rows.length === 0) return <p className="text-sm text-gray-500">No line-level changes to show.</p>;
+
+  return (
+    <div className="max-h-[80vh] overflow-auto rounded-lg border border-gray-200 bg-white">
+      <table className="w-full min-w-[48rem] table-fixed border-separate border-spacing-0 text-xs font-mono leading-5">
+        <colgroup>
+          <col className="w-14" />
+          <col />
+          <col className="w-14" />
+          <col />
+        </colgroup>
+        <thead className="sticky top-0 font-sans text-left">
+          <tr>
+            <th colSpan={2} className="bg-brand-soft border-b border-gray-200 px-3 py-2 align-top font-normal">
+              <span className="block font-bold uppercase tracking-wider text-brand">Canonical</span>
+              <span className="block break-all text-gray-700">{canonicalPath}</span>
+            </th>
+            <th colSpan={2} className="bg-red-50 border-b border-l border-gray-200 px-3 py-2 align-top font-normal">
+              <span className="block font-bold uppercase tracking-wider text-red-800">Duplicate</span>
+              <span className="block break-all text-gray-700">{duplicatePath}</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row, i) =>
+            row.type === 'gap' ? (
+              <tr key={i}>
+                <td colSpan={4} className="bg-sky-50 text-sky-800 px-3 py-1 font-sans text-center">
+                  {row.hidden} identical {row.hidden === 1 ? 'line' : 'lines'} hidden
+                </td>
+              </tr>
+            ) : (
+              <tr key={i}>
+                <SideCells side="left" cell={row.left} />
+                <SideCells side="right" cell={row.right} />
+              </tr>
+            )
+          )}
+        </tbody>
+      </table>
     </div>
   );
 };
 
-const UnifiedDiffBlock = ({ unifiedDiff }) => (
-  <pre className="text-xs font-mono overflow-x-auto max-h-[32rem] bg-slate-950 rounded-lg p-3">
-    {(unifiedDiff || '').split('\n').map((line, i) => (
-      <div key={i} className={diffLineClass(line)}>
-        {line || ' '}
-      </div>
-    ))}
-  </pre>
-);
-
 // One duplicate's full card — metadata + optional raw content + its diff
 // vs the reference, all in one place (not split across a separate "compare"
 // grid and a separate "diff" list elsewhere on the page). The diff itself
-// is fetched and shown automatically, git-style (unified diff, red/green
-// per line) by default, with an optional toggle to the structured
-// element/word-level breakdown. No click is required to see the diff.
-const DuplicateDiffPanel = ({ snapshotId, groupId, duplicate, skipDiff, skipMessage }) => {
+// is fetched and shown automatically, side by side (canonical left,
+// duplicate right). No click is required to see the diff.
+const DuplicateDiffPanel = ({ snapshotId, groupId, canonicalPath, duplicate, skipDiff, skipMessage }) => {
   const [diff, setDiff] = useState(null);
   const [loading, setLoading] = useState(!skipDiff);
-  const [viewMode, setViewMode] = useState('unified');
 
   useEffect(() => {
     if (skipDiff) return undefined;
@@ -108,72 +114,43 @@ const DuplicateDiffPanel = ({ snapshotId, groupId, duplicate, skipDiff, skipMess
   }, [snapshotId, groupId, duplicate.id, skipDiff]);
 
   return (
-    <div className="bg-slate-900 rounded-lg border border-slate-700 overflow-hidden">
-      <div className="px-4 py-3 border-b border-slate-700 space-y-1">
-        <p className="text-gray-400 text-xs uppercase tracking-wider">Duplicate</p>
-        <p className="text-white break-all font-medium">{duplicate.path || duplicate.id}</p>
-        {duplicate.title && <p className="text-gray-400 text-sm">Title: {duplicate.title}</p>}
+    <div className="bg-white rounded-lg border border-red-200 overflow-hidden">
+      <div className="px-4 py-3 border-b border-red-200 bg-red-50 space-y-1">
+        <p className="flex items-center gap-2 text-red-800 text-xs font-bold uppercase tracking-wider">
+          <span className="w-2.5 h-2.5 rounded-full bg-red-500" />
+          Duplicate
+        </p>
+        <p className="text-gray-900 break-all font-medium">{duplicate.path || duplicate.id}</p>
+        {duplicate.title && <p className="text-gray-500 text-sm">Title: {duplicate.title}</p>}
         {duplicate.sha256 && <p className="text-gray-500 font-mono text-xs break-all">sha256: {duplicate.sha256}</p>}
-        {duplicate.size_bytes != null && <p className="text-gray-400 text-sm">{(duplicate.size_bytes / 1024).toFixed(1)} KB</p>}
+        {duplicate.size_bytes != null && <p className="text-gray-500 text-sm">{(duplicate.size_bytes / 1024).toFixed(1)} KB</p>}
         <DitaContentViewer snapshotId={snapshotId} topicId={duplicate.id} />
       </div>
       <div className="p-4">
-        {skipDiff && <p className="text-sm text-gray-400">{skipMessage}</p>}
+        {skipDiff && <p className="text-sm text-gray-500">{skipMessage}</p>}
 
-        {!skipDiff && loading && <p className="text-sm text-gray-400">Loading diff…</p>}
+        {!skipDiff && loading && <p className="text-sm text-gray-500">Loading diff…</p>}
 
         {!skipDiff && !loading && diff && diff.identical && (
-          <p className="text-sm text-green-400">Exact duplicate — no differences found.</p>
+          <p className="text-sm text-green-700">Exact duplicate — no differences found.</p>
         )}
 
-        {!skipDiff && !loading && diff && diff.error && <p className="text-sm text-red-400">{diff.error}</p>}
+        {!skipDiff && !loading && diff && diff.error && <p className="text-sm text-red-700">{diff.error}</p>}
 
         {!skipDiff && !loading && diff && !diff.identical && !diff.error && (
           <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="px-2 py-1 rounded bg-green-500/10 text-green-400">Added: {diff.summary?.added ?? 0}</span>
-              <span className="px-2 py-1 rounded bg-red-500/10 text-red-400">Removed: {diff.summary?.removed ?? 0}</span>
-              <span className="px-2 py-1 rounded bg-yellow-500/10 text-yellow-400">Modified: {diff.summary?.modified ?? 0}</span>
-              <span className="px-2 py-1 rounded bg-slate-700 text-gray-300">Unchanged: {diff.summary?.unchanged ?? 0}</span>
-
-              {!diff.too_large && (
-                <div className="ml-auto flex items-center space-x-3">
-                  <button
-                    type="button"
-                    className={viewMode === 'unified' ? 'text-cyan-400 font-medium' : 'text-gray-500 hover:text-gray-300'}
-                    onClick={() => setViewMode('unified')}
-                  >
-                    Unified Diff
-                  </button>
-                  <button
-                    type="button"
-                    className={viewMode === 'element' ? 'text-cyan-400 font-medium' : 'text-gray-500 hover:text-gray-300'}
-                    onClick={() => setViewMode('element')}
-                  >
-                    Element View
-                  </button>
-                </div>
-              )}
+              <span className="px-2 py-1 rounded bg-green-500/10 text-green-700">Added: {diff.summary?.added ?? 0}</span>
+              <span className="px-2 py-1 rounded bg-red-500/10 text-red-700">Removed: {diff.summary?.removed ?? 0}</span>
+              <span className="px-2 py-1 rounded bg-yellow-500/10 text-yellow-800">Modified: {diff.summary?.modified ?? 0}</span>
+              <span className="px-2 py-1 rounded bg-gray-100 text-gray-700">Unchanged: {diff.summary?.unchanged ?? 0}</span>
             </div>
 
-            {diff.too_large && (
-              <p className="text-xs text-orange-400">
-                This topic is too large for an element-by-element diff — showing the unified text diff only.
-              </p>
-            )}
-
-            {viewMode === 'element' && !diff.too_large ? (
-              <div className="space-y-2">
-                {(diff.changes || []).filter((c) => c.type !== 'unchanged').map((c, i) => (
-                  <ChangeItem key={i} change={c} />
-                ))}
-                {(diff.changes || []).every((c) => c.type === 'unchanged') && (
-                  <p className="text-sm text-gray-400">No element-level changes detected.</p>
-                )}
-              </div>
-            ) : (
-              <UnifiedDiffBlock unifiedDiff={diff.unified_diff} />
-            )}
+            <SideBySideDiff
+              unifiedDiff={diff.unified_diff}
+              canonicalPath={canonicalPath}
+              duplicatePath={duplicate.path || duplicate.id}
+            />
           </div>
         )}
       </div>
@@ -188,7 +165,7 @@ const DuplicateDiffPanel = ({ snapshotId, groupId, duplicate, skipDiff, skipMess
 // the expensive per-duplicate fetch entirely when we already cheaply know
 // the answer (exact groups, or a reference whose content isn't diffable),
 // while still always rendering every duplicate's metadata/content card.
-const DitaDiffViewer = ({ snapshotId, groupId, cheapDiff, duplicates }) => {
+const DitaDiffViewer = ({ snapshotId, groupId, cheapDiff, canonicalPath, duplicates }) => {
   let skipDiff = false;
   let skipMessage = null;
 
@@ -204,9 +181,9 @@ const DitaDiffViewer = ({ snapshotId, groupId, cheapDiff, duplicates }) => {
   }
 
   return (
-    <div className="bg-slate-800 rounded-xl border border-slate-700 overflow-hidden">
-      <div className="px-6 py-3 border-b border-slate-700">
-        <h3 className="text-white font-semibold">Content Diff</h3>
+    <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+      <div className="px-6 py-3 border-b border-gray-200">
+        <h3 className="text-gray-900 font-semibold">Content Diff</h3>
       </div>
       <div className="p-4 space-y-4">
         {duplicates.map((d) => (
@@ -214,6 +191,7 @@ const DitaDiffViewer = ({ snapshotId, groupId, cheapDiff, duplicates }) => {
             key={d.id}
             snapshotId={snapshotId}
             groupId={groupId}
+            canonicalPath={canonicalPath}
             duplicate={d}
             skipDiff={skipDiff}
             skipMessage={skipMessage}

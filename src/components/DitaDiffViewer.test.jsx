@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import DitaDiffViewer from './DitaDiffViewer';
 import * as api from '../api/dedup';
 
@@ -48,7 +48,7 @@ describe('DitaDiffViewer', () => {
     expect(api.getDitaElementDiff).not.toHaveBeenCalled();
   });
 
-  it('auto-loads and shows the git-style unified diff by default, with no click required', async () => {
+  it('auto-loads the side-by-side diff with no click required, and offers no other views', async () => {
     api.getDitaElementDiff.mockResolvedValue(MODIFIED_DIFF);
 
     render(
@@ -56,6 +56,7 @@ describe('DitaDiffViewer', () => {
         snapshotId="s1"
         groupId="1"
         cheapDiff={{ identical: false, unified_diff: '...' }}
+        canonicalPath="ref.dita"
         duplicates={[{ id: '2', path: 'dup.dita' }]}
       />
     );
@@ -63,10 +64,15 @@ describe('DitaDiffViewer', () => {
     // Fetched automatically - no button click needed anywhere in this flow.
     await waitFor(() => expect(api.getDitaElementDiff).toHaveBeenCalledWith('s1', '1', '2'));
 
-    const removedLine = await screen.findByText('-Java 17');
-    const addedLine = await screen.findByText('+Java 21');
-    expect(removedLine.className).toContain('text-red-400');
-    expect(addedLine.className).toContain('text-green-400');
+    // Canonical (left) and duplicate (right) land in the same row.
+    const oldText = await screen.findByText('17');
+    const row = oldText.closest('tr');
+    expect(row.cells[1]).toHaveTextContent('Java 17');
+    expect(row.cells[3]).toHaveTextContent('Java 21');
+    expect(screen.getByText('Canonical')).toBeInTheDocument();
+    expect(screen.getByText('ref.dita')).toBeInTheDocument();
+    expect(screen.queryByText('Unified Diff')).not.toBeInTheDocument();
+    expect(screen.queryByText('Element View')).not.toBeInTheDocument();
   });
 
   it('auto-loads every duplicate in the group, not just the first', async () => {
@@ -84,26 +90,5 @@ describe('DitaDiffViewer', () => {
     await waitFor(() => expect(api.getDitaElementDiff).toHaveBeenCalledWith('s1', '1', '2'));
     await waitFor(() => expect(api.getDitaElementDiff).toHaveBeenCalledWith('s1', '1', '3'));
     expect(api.getDitaElementDiff).toHaveBeenCalledTimes(2);
-  });
-
-  it('switches to the element/word-diff view on toggle', async () => {
-    api.getDitaElementDiff.mockResolvedValue(MODIFIED_DIFF);
-
-    render(
-      <DitaDiffViewer
-        snapshotId="s1"
-        groupId="1"
-        cheapDiff={{ identical: false, unified_diff: '...' }}
-        duplicates={[{ id: '2', path: 'dup.dita' }]}
-      />
-    );
-
-    await screen.findByText('-Java 17');
-    fireEvent.click(screen.getByText('Element View'));
-
-    const removed = await screen.findByText('17');
-    const added = await screen.findByText('21');
-    expect(removed.className).toContain('line-through');
-    expect(added.className).toContain('text-green-400');
   });
 });

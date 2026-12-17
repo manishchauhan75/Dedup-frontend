@@ -40,22 +40,22 @@ const ActivityDetails = ({ details, expanded, onToggle }) => {
     <div className="space-y-1">
       {globalPath && (
         <p>
-          <span className="text-gray-400">Global: </span>
-          <span className="text-gray-200">{globalPath}</span>
+          <span className="text-gray-500">Global: </span>
+          <span className="text-gray-800">{globalPath}</span>
         </p>
       )}
       {globalPath && (
-        <p className="text-gray-400">
+        <p className="text-gray-500">
           {referenceCount} reference{referenceCount === 1 ? '' : 's'} updated
           {references.length > 0 && (
-            <button onClick={onToggle} className="ml-2 text-blue-400 hover:text-blue-300">
+            <button onClick={onToggle} className="ml-2 text-brand hover:text-brand-hover">
               {expanded ? 'Hide' : 'Show'}
             </button>
           )}
         </p>
       )}
       {expanded && references.length > 0 && (
-        <ul className="list-disc list-inside text-gray-300">
+        <ul className="list-disc list-inside text-gray-700">
           {references.map((ref, i) => (
             // reference_path is null for updates recorded before the
             // referencing file was captured. canonical_path normally equals
@@ -70,7 +70,7 @@ const ActivityDetails = ({ details, expanded, onToggle }) => {
         </ul>
       )}
       {errors.length > 0 && (
-        <ul className="text-red-400">
+        <ul className="text-red-700">
           {errors.map((error, i) => (
             <li key={i}>{error}</li>
           ))}
@@ -137,26 +137,26 @@ const ActivityPage = () => {
   if (!data) return null;
 
   return (
-    <div className="min-h-screen bg-slate-900">
+    <div className="min-h-screen bg-canvas">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
         <button
           onClick={() => navigate(`/snapshots/${snapshotId}`)}
-          className="flex items-center space-x-2 text-gray-400 hover:text-white transition-colors"
+          className="flex items-center space-x-2 text-gray-500 hover:text-brand transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back to Overview</span>
         </button>
 
-        <div className="flex justify-between items-start flex-wrap gap-4">
+        <div className="page-banner flex justify-between items-start flex-wrap gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-white">{MODULE_LABEL[module]} Activity</h1>
-            <p className="text-gray-400 mt-1">Snapshot: {snapshotId}</p>
+            <h1 className="text-2xl font-bold text-gray-900">{MODULE_LABEL[module]} Activity</h1>
+            <p className="text-gray-600 mt-1">Snapshot: {snapshotId}</p>
           </div>
           <div className="flex items-center space-x-3">
             <button
               onClick={handleDownload}
               disabled={downloading}
-              className="flex items-center space-x-2 bg-slate-800 border border-slate-600 hover:bg-slate-700 disabled:opacity-40 text-gray-200 px-4 py-2 rounded-lg transition-colors"
+              className="flex items-center space-x-2 bg-white border border-gray-300 hover:bg-gray-50 disabled:opacity-40 text-gray-800 px-4 py-2 rounded-lg transition-colors"
               title={`Downloads everything in ${ARCHIVE_DIR[module]} for this workspace as a ZIP — archived files are kept`}
             >
               <Download className="w-4 h-4" />
@@ -165,25 +165,25 @@ const ActivityPage = () => {
           </div>
         </div>
 
-        <div className="bg-slate-800 rounded-xl border border-slate-700 overflow-hidden">
+        <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
           <div className="overflow-x-auto max-h-[32rem]">
             <table className="w-full">
-              <thead className="bg-slate-900 sticky top-0">
+              <thead className="bg-canvas sticky top-0">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase">Action</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase">Group</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase">Type</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase">User</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase">Status</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase">Details</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase">Message / Reason</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase">When</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Action</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Group</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Type</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">User</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Details</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Message / Reason</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">When</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-700">
+              <tbody className="divide-y divide-gray-200">
                 {data.activity.length === 0 && (
                   <tr>
-                    <td colSpan={8} className="px-6 py-8 text-center text-gray-400">
+                    <td colSpan={8} className="px-6 py-8 text-center text-gray-500">
                       No activity recorded yet for this module.
                     </td>
                   </tr>
@@ -191,13 +191,13 @@ const ActivityPage = () => {
                 {/* Items have no id of their own; the list is fixed until the
                     next fetch, so the index is a stable key. */}
                 {data.activity.map((entry, index) => (
-                  <tr key={index} className="hover:bg-slate-700/50 align-top">
-                    <td className="px-6 py-3 text-sm text-white font-medium">{ACTION_LABEL[entry.action] || entry.action}</td>
-                    <td className="px-6 py-3 text-sm text-gray-300">{entry.group_id ?? 'N/A'}</td>
-                    <td className="px-6 py-3 text-sm text-gray-300">
+                  <tr key={index} className="hover:bg-brand-soft/40 align-top">
+                    <td className="px-6 py-3 text-sm text-gray-900 font-medium">{ACTION_LABEL[entry.action] || entry.action}</td>
+                    <td className="px-6 py-3 text-sm text-gray-700">{entry.group_id ?? 'N/A'}</td>
+                    <td className="px-6 py-3 text-sm text-gray-700">
                       {MODULE_LABEL[entry.entity_type] || entry.entity_type || MODULE_LABEL[module]}
                     </td>
-                    <td className="px-6 py-3 text-sm text-gray-300">{entry.user_id ?? '—'}</td>
+                    <td className="px-6 py-3 text-sm text-gray-700">{entry.user_id ?? '—'}</td>
                     <td className="px-6 py-3 text-sm whitespace-nowrap">
                       <StatusBadge status={entry.status} />
                     </td>
@@ -208,8 +208,8 @@ const ActivityPage = () => {
                         onToggle={() => toggleExpanded(index)}
                       />
                     </td>
-                    <td className="px-6 py-3 text-sm text-gray-300 break-all max-w-xs">{entry.message || '—'}</td>
-                    <td className="px-6 py-3 text-sm text-gray-400 whitespace-nowrap">{formatDate(entry.date)}</td>
+                    <td className="px-6 py-3 text-sm text-gray-700 break-all max-w-xs">{entry.message || '—'}</td>
+                    <td className="px-6 py-3 text-sm text-gray-500 whitespace-nowrap">{formatDate(entry.date)}</td>
                   </tr>
                 ))}
               </tbody>

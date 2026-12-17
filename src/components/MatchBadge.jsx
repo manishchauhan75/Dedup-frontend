@@ -4,7 +4,7 @@ const MatchBadge = ({ matchPercentage, matchType }) => {
   return (
     <span
       className={`text-sm px-3 py-1 rounded-full font-medium ${
-        isExact ? 'text-purple-400 bg-purple-500/20' : 'text-yellow-400 bg-yellow-500/20'
+        isExact ? 'text-purple-800 bg-purple-200' : 'text-yellow-900 bg-yellow-200'
       }`}
     >
       {Number(matchPercentage).toFixed(2)}% &bull; {matchType}

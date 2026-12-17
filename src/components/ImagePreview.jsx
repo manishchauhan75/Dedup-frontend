@@ -24,7 +24,7 @@ const ImagePreview = ({ snapshotId, objectId, alt = 'preview' }) => {
       <button
         type="button"
         onClick={() => setLightboxOpen(true)}
-        className="block w-full bg-slate-950 rounded-lg border border-slate-700 p-2 hover:border-cyan-500/50 transition-colors"
+        className="block w-full bg-canvas rounded-lg border border-gray-200 p-2 hover:border-brand/50 transition-colors"
       >
         <img
           src={thumbUrl}

@@ -34,35 +34,35 @@ const ImageDiffViewer = ({ snapshotId, groupId, reference, duplicates, matchType
   };
 
   return (
-    <div className="bg-slate-800 rounded-xl border border-slate-700 overflow-hidden">
-      <div className="px-6 py-3 border-b border-slate-700">
-        <h3 className="text-white font-semibold">Image Comparison</h3>
+    <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+      <div className="px-6 py-3 border-b border-gray-200">
+        <h3 className="text-gray-900 font-semibold">Image Comparison</h3>
       </div>
       <div className="p-4 space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <p className="text-gray-400 text-xs uppercase tracking-wider mb-2">Reference Image</p>
+            <p className="text-gray-500 text-xs uppercase tracking-wider mb-2">Canonical Image</p>
             <ImagePreview snapshotId={snapshotId} objectId={reference?.id} />
           </div>
           <div>
-            <p className="text-gray-400 text-xs uppercase tracking-wider mb-2">Duplicate Image</p>
+            <p className="text-gray-500 text-xs uppercase tracking-wider mb-2">Duplicate Image</p>
             <ImagePreview snapshotId={snapshotId} objectId={firstDuplicate?.id} />
           </div>
         </div>
 
         {isExactGroup ? (
-          <p className="text-sm text-green-400 font-medium">100% • exact — no visual differences found.</p>
+          <p className="text-sm text-green-700 font-medium">100% • exact — no visual differences found.</p>
         ) : (
           <div>
-            <button type="button" onClick={showDifference} className="text-sm text-cyan-400 hover:text-cyan-300">
+            <button type="button" onClick={showDifference} className="text-sm text-brand hover:text-brand-hover">
               {shown ? 'Hide Difference' : 'Show Difference'}
             </button>
 
             {shown && (
               <div className="mt-3">
-                {loading && <p className="text-sm text-gray-400">Computing visual diff…</p>}
+                {loading && <p className="text-sm text-gray-500">Computing visual diff…</p>}
                 {!loading && diff && diff.status === 'diff' && (
-                  <div className="bg-slate-950 rounded-lg border border-slate-700 p-2">
+                  <div className="bg-canvas rounded-lg border border-gray-200 p-2">
                     <img
                       src={`data:image/png;base64,${diff.image_base64}`}
                       alt="Visual difference"
@@ -71,10 +71,10 @@ const ImageDiffViewer = ({ snapshotId, groupId, reference, duplicates, matchType
                   </div>
                 )}
                 {!loading && diff && diff.status === 'identical' && (
-                  <p className="text-sm text-green-400">{diff.message || 'No visual differences found.'}</p>
+                  <p className="text-sm text-green-700">{diff.message || 'No visual differences found.'}</p>
                 )}
                 {!loading && diff && (diff.status === 'unsupported' || diff.status === 'dimensions_differ') && (
-                  <p className="text-sm text-gray-400">{diff.message || 'Visual diff not available for this pair.'}</p>
+                  <p className="text-sm text-gray-500">{diff.message || 'Visual diff not available for this pair.'}</p>
                 )}
               </div>
             )}
